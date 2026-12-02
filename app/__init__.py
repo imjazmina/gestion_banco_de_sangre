@@ -204,6 +204,21 @@ def _ejecutar_sql(ruta, motivo):
     try:
         raw_connection.autocommit = True
         with raw_connection.cursor() as cursor:
-            cursor.execute(sql)
+            # Dos procesos arrancando juntos (dos servidores, o el recargador
+            # de depuración al guardar un archivo) corrían el CREATE OR REPLACE
+            # FUNCTION a la vez y PostgreSQL cortaba con "tuple concurrently
+            # updated". El candado hace que uno espere al otro.
+            cursor.execute("SELECT pg_advisory_lock(%s)", (_CANDADO_SQL,))
+            try:
+                cursor.execute(sql)
+            finally:
+                # La conexión vuelve al pool: el candado de sesión no se
+                # suelta solo al cerrarla.
+                cursor.execute("SELECT pg_advisory_unlock(%s)", (_CANDADO_SQL,))
     finally:
         raw_connection.close()
+
+
+# Número fijo para el candado de los scripts de arranque. Cualquier entero
+# sirve mientras ningún otro código use el mismo.
+_CANDADO_SQL = 731_204_118

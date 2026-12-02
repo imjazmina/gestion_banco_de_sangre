@@ -4,7 +4,8 @@ Agendar una donación.
 El avance es por pasos y cada paso viaja en la URL
 (?fecha=&horario=&tipo=&solicitud=). Así el botón "atrás" del navegador
 funciona, el enlace se puede compartir y no hace falta JavaScript para
-mantener el estado. Solo la confirmación final es un POST.
+mantener el estado. Solo la confirmación final es un POST. Con JavaScript,
+static/js/comun/parcial.js trae cada paso sin recargar la página.
 """
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)

@@ -1,7 +1,8 @@
 {# Tira de fechas y grilla de horarios. Las usan Donar y Reprogramar.
 
    Cada chip y cada horario es un enlace: el paso elegido viaja en la URL,
-   así el botón "atrás" funciona y no hace falta JavaScript para el estado. #}
+   así el botón "atrás" funciona y no hace falta JavaScript para el estado.
+   Dentro de [data-parcial], parcial.js los resuelve sin recargar la página. #}
 {% from "portal/_ui.html" import ico %}
 
 {% macro tira_fechas(dias, endpoint, extra={}) -%}

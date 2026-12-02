@@ -26,6 +26,9 @@
     if (!id) return;
     var form = evento.target;
     if (!form || form.tagName !== "FORM") return;
+    // Los GET de un asistente por pasos los resuelve parcial.js sin recargar.
+    var esGet = (form.getAttribute("method") || "GET").toUpperCase() === "GET";
+    if (esGet && form.closest("[data-parcial]")) return;
     evento.preventDefault();
     var datos = new FormData(form);
     var boton = evento.submitter;

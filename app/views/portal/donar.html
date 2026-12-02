@@ -5,7 +5,7 @@
 {% block titulo %}Agendar donación · Banco de sangre{% endblock %}
 
 {% block contenido %}
-<section class="block" style="padding-top:32px;">
+<section class="block" style="padding-top:32px;" data-parcial>
   <div class="wrap center-narrow">
 
   {# ---------- ya tiene una cita activa ---------- #}
@@ -70,14 +70,14 @@
         {{ tira_fechas(dias, 'donar.agendar', {'solicitud': preseleccion} if preseleccion else {}) }}
 
         {% if fecha %}
-        <h2 style="margin:20px 0 14px;">2. Elegí un horario</h2>
+        <h2 style="margin:20px 0 14px;" data-paso="2">2. Elegí un horario</h2>
         {{ grilla_horarios(franjas, sin_horarios, fecha, horario, 'donar.agendar', {'solicitud': preseleccion} if preseleccion else {}) }}
         {% endif %}
       </div>
 
       {# ---------- paso 3: tipo ---------- #}
       {% if horario %}
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:20px;" data-paso="3">
         <h2 style="margin-bottom:14px;">3. Tipo de donación</h2>
         <div class="type-grid">
           {% for clave, etiqueta, descripcion, necesita in tipos %}
@@ -92,7 +92,7 @@
         {# ---------- paso 3b: para quién ---------- #}
         {% if pide_solicitud %}
         <div class="divider"></div>
-        <h2 style="margin-bottom:4px;">¿Para quién donás?</h2>
+        <h2 style="margin-bottom:4px;" data-paso="3b">¿Para quién donás?</h2>
         <p class="sub" style="margin-bottom:14px;">Elegí una de las solicitudes publicadas por el banco de sangre.</p>
 
         <form method="get" action="{{ url_for('donar.agendar') }}" style="margin-bottom:14px;">
@@ -156,7 +156,7 @@
         <input type="hidden" name="tipo"    value="{{ tipo }}">
         {% if solicitud %}<input type="hidden" name="solicitud" value="{{ solicitud.id_solicitud }}">{% endif %}
 
-        <div class="card" style="background:var(--hero); border-color:#F3D9D9; margin-bottom:20px;">
+        <div class="card" style="background:var(--hero); border-color:#F3D9D9; margin-bottom:20px;" data-paso="4">
           <h2 style="margin-bottom:10px;">4. Confirmar cita</h2>
           <table class="data" style="width:100%; margin-bottom:14px;">
             <tbody>

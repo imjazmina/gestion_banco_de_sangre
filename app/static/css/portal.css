@@ -650,3 +650,6 @@ table.data tbody tr:nth-child(even){background:#FBFCFD;}
   /* Estos van dentro de una oración: se dejan en línea. */
   .footer-bottom .muted-link, .check-row .muted-link, p .muted-link{display:inline; min-height:0;}
 }
+
+/* Mientras parcial.js trae el paso siguiente: aviso suave, sin recargar. */
+main[aria-busy="true"] [data-parcial] { opacity: .6; transition: opacity .15s; pointer-events: none; }
