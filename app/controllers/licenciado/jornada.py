@@ -78,6 +78,14 @@ def es_espontanea(cita):
             and creada.date() == cita.fecha_cita)
 
 
+def espera_parte_a(cita):
+    """
+    La espontánea sigue en Pendiente hasta que el donante envía la parte A.
+    Mientras tanto la parte B queda bloqueada.
+    """
+    return cita.estado == Cita.PENDIENTE and es_espontanea(cita)
+
+
 def fila(cita):
     """Datos que pinta la agenda. Los nombres siguen el valor del CHECK."""
     grupo = None
@@ -159,6 +167,10 @@ def guardar_parte_b(cita, personal, formulario):
     _exigir_ajeno(cita, personal)
     if cita.estado not in (Cita.PENDIENTE, Cita.CONFIRMADA):
         raise ErrorJornada("Esta cita ya no admite el cuestionario de sala.")
+    if espera_parte_a(cita):
+        raise ErrorJornada(
+            "El donante todavía no envió la parte A. "
+            "Actualizá la página cuando la haya enviado.")
     preguntas = preguntas_parte_b()
     if not preguntas:
         raise ErrorJornada("No hay preguntas de la parte B en el catálogo.")
@@ -673,17 +685,32 @@ def buscar_donante(documento):
     return Usuario.query.filter_by(documento=documento).first()
 
 
-def abrir_espontanea(donante, personal):
-    """Crea la cita de quien llega sin reserva, si la base lo permite."""
+def validar_espontanea(donante, personal):
+    """
+    Lo que se revisa antes de atender a quien llega sin reserva.
+
+    Devuelve la cita activa que ya tenga, o None si se le puede habilitar
+    el cuestionario. Falla si es la propia cuenta o hay un diferimiento.
+    """
     if donante.id_usuario == personal.id_usuario:
         raise ErrorJornada("No podés abrir una atención sobre tu propia cuenta.")
     if diferimiento_vigente(donante):
         raise ErrorJornada(
             "Hay un diferimiento vigente. No se abre una atención nueva.")
-    vigente = (Cita.query
-               .filter(Cita.id_usuario == donante.id_usuario,
-                       Cita.estado.in_(Cita.ACTIVAS))
-               .first())
+    return (Cita.query
+            .filter(Cita.id_usuario == donante.id_usuario,
+                    Cita.estado.in_(Cita.ACTIVAS))
+            .first())
+
+
+def habilitar_cuestionario(donante, personal):
+    """
+    Crea la cita de quien llega sin reserva, en Pendiente.
+
+    Queda igual que una reserva del portal: el donante responde la parte A
+    desde «Mi cita» y al enviarla la cita pasa a Confirmada.
+    """
+    vigente = validar_espontanea(donante, personal)
     if vigente is not None:
         return vigente
 
@@ -710,7 +737,7 @@ def abrir_espontanea(donante, personal):
         id_usuario=donante.id_usuario,
         id_horario=elegida.id_horario,
         fecha_hora_creacion=datetime.combine(hoy, HORA_ESPONTANEA),
-        estado=Cita.CONFIRMADA,
+        estado=Cita.PENDIENTE,
     )
     db.session.add(cita)
     db.session.flush()
@@ -720,7 +747,8 @@ def abrir_espontanea(donante, personal):
         id_usuario=donante.id_usuario,
         id_cita=cita.id_cita,
         tipo=Notificacion.CONFIRMACION_CITA,
-        mensaje="El banco de sangre registró tu atención de hoy.",
+        mensaje=("El banco de sangre registró tu atención de hoy. "
+                 "Completá el cuestionario desde Mi cita."),
     ))
     _commit()
     return cita
@@ -864,6 +892,13 @@ def ficha(id_usuario):
                   .filter_by(id_usuario=id_usuario, estado=Cita.CONFIRMADA)
                   .order_by(Cita.fecha_hora_creacion.desc())
                   .first())
+    if confirmada is None:
+        # La espontánea con el cuestionario habilitado sigue en curso
+        # aunque el donante todavía no haya enviado la parte A.
+        confirmada = next(
+            (c for c in Cita.query.filter_by(id_usuario=id_usuario,
+                                             estado=Cita.PENDIENTE).all()
+             if es_espontanea(c) and c.fecha_cita == date.today()), None)
     return {
         "donante": donante,
         "edad": edad_de(donante),

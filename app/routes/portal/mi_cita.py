@@ -3,12 +3,21 @@ from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash)
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.controllers.licenciado.jornada import es_espontanea
 from app.controllers.portal import agenda, cuestionario
 from app.controllers.portal.programacion import programador
 from app.controllers.sesion import requiere_login, usuario_actual
 from app.models import db
 
 mi_cita_bp = Blueprint("mi_cita", __name__, url_prefix="/mi-cita")
+
+# La cita que abrió el personal en sala solo admite responder el cuestionario.
+SIN_CAMBIOS_ESPONTANEA = ("Esta cita la registró el banco de sangre en la sala. "
+                          "No se puede reprogramar ni cancelar desde acá.")
+
+
+def _espontanea(cita):
+    return cita is not None and es_espontanea(cita)
 
 
 @mi_cita_bp.get("/")
@@ -19,6 +28,7 @@ def ver():
     return render_template(
         "portal/mi_cita.html",
         cita=cita,
+        espontanea=_espontanea(cita),
         cuestionario=_estado_cuestionario(cita),
         historial=agenda.historial(usuario),
         etiqueta_tipo=agenda.etiqueta_tipo,
@@ -44,6 +54,9 @@ def reprogramar():
     if cita is None:
         flash("No tenés una cita vigente para reprogramar.", "error")
         return redirect(url_for("mi_cita.ver"))
+    if _espontanea(cita):
+        flash(SIN_CAMBIOS_ESPONTANEA, "error")
+        return redirect(url_for("mi_cita.ver"))
     if cuestionario.completo(cita):
         flash("No podés reprogramar porque el cuestionario ya fue enviado.", "error")
         return redirect(url_for("mi_cita.ver"))
@@ -68,6 +81,9 @@ def reprogramar_confirmar():
     cita = agenda.cita_vigente(usuario)
     if cita is None:
         flash("No tenés una cita vigente para reprogramar.", "error")
+        return redirect(url_for("mi_cita.ver"))
+    if _espontanea(cita):
+        flash(SIN_CAMBIOS_ESPONTANEA, "error")
         return redirect(url_for("mi_cita.ver"))
 
     fecha = agenda.parsear_fecha(request.form.get("fecha"))
@@ -95,6 +111,9 @@ def cancelar():
     cita = agenda.cita_vigente(usuario)
     if cita is None:
         flash("No tenés una cita vigente para cancelar.", "error")
+        return redirect(url_for("mi_cita.ver"))
+    if _espontanea(cita):
+        flash(SIN_CAMBIOS_ESPONTANEA, "error")
         return redirect(url_for("mi_cita.ver"))
 
     try:

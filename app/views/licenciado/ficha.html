@@ -7,7 +7,7 @@
 {% block contenido %}
 {% set es_ausente = cita_actual is not none and cita_actual.estado == 'Ausente' %}
 {% set cita_flujo = cita_actual if cita_actual is not none else cita_abierta %}
-{% set id_cita_flujo = cita_flujo.id_cita if cita_flujo and cita_flujo.estado == 'Confirmada' else none %}
+{% set id_cita_flujo = cita_flujo.id_cita if cita_flujo and (cita_flujo.estado == 'Confirmada' or espera_parte_a) else none %}
 <div class="page">
   {{ crumb(volver_url, volver_texto, 'Ficha del donante') }}
 
@@ -178,7 +178,11 @@
     </div>
   </div>
 
-  {% if id_cita_flujo %}
+  {% if habilitar %}
+  <form class="row-end mt-4" method="post" action="{{ url_for('licenciado_ficha.habilitar', donor_id=donante.id_usuario) }}">
+    {{ btn('Habilitar cuestionario', 'teal', 'md', icon='activity', tipo='submit') }}
+  </form>
+  {% elif id_cita_flujo %}
   <div class="row-end mt-4">
     {% if externo_activo %}
     {{ btn('Evaluar donante', 'teal', 'md', icon='activity', disabled=true) }}

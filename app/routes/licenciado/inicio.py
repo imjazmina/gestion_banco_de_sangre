@@ -1,7 +1,7 @@
 """Inicio de la jornada de enfermería."""
 from datetime import datetime
 
-from flask import Blueprint, flash, redirect, request, url_for
+from flask import Blueprint, redirect, request, url_for
 
 from app.controllers.comun.acceso import operador_actual, pintar, requiere
 from app.controllers.comun.informes import vista_previa
@@ -20,7 +20,7 @@ COLORES = {
 }
 
 
-def _contexto(encontrado=None, vigentes=None):
+def _contexto(encontrado=None, vigentes=None, buscado=None, error=None):
     citas = jornada.citas_del_dia()
     orden = ["Completada", "Confirmada", "Pendiente", "Ausente", "No apto"]
     ahora = datetime.now().strftime("%H:%M")
@@ -35,6 +35,8 @@ def _contexto(encontrado=None, vigentes=None):
         siguientes=[jornada.fila(c) for c in activas[1:4]],
         previa=vista_previa(),
         encontrado=encontrado,
+        buscado=buscado,
+        error=error,
         vigentes=vigentes or [],
         origenes=jornada.indicador_externo(vigentes or []),
         vigentes_locales=[
@@ -57,17 +59,25 @@ def espontaneo():
     personal = operador_actual()["usuario"]
     documento = request.form.get("documento", "")
     donante = jornada.buscar_donante(documento)
+    # Los avisos de este panel se pintan dentro de la tarjeta, junto a los
+    # de diferimiento, y sin redirect: así no se pierden en el camino.
     if donante is None:
-        flash("No se encontró ese documento. "
-              "No se da de alta una cuenta desde este panel.", "error")
-        return redirect(url_for("licenciado_inicio.inicio"))
+        return pintar("licenciado/inicio.html",
+                      **_contexto(buscado=documento.strip(), error=(
+                          "No se encontró ese documento. "
+                          "No se da de alta una cuenta desde este panel.")))
     if request.form.get("abrir") == "1":
+        # Abrir la ficha no crea la cita: eso lo hace «Habilitar cuestionario».
         try:
-            cita = jornada.abrir_espontanea(donante, personal)
+            cita = jornada.validar_espontanea(donante, personal)
         except ErrorJornada as exc:
-            flash(str(exc), "error")
-            return redirect(url_for("licenciado_inicio.inicio"))
-        return redirect(url_for("licenciado_ficha.ver",
-                                donor_id=donante.id_usuario, cita=cita.id_cita))
+            return pintar("licenciado/inicio.html",
+                          **_contexto(donante, diferimientos_vigentes(donante),
+                                      error=str(exc)))
+        if cita is not None:
+            return redirect(url_for("licenciado_ficha.ver", donor_id=donante.id_usuario,
+                                    cita=cita.id_cita, de="inicio"))
+        return redirect(url_for("licenciado_ficha.ver", donor_id=donante.id_usuario,
+                                de="inicio", espontaneo=1))
     return pintar("licenciado/inicio.html",
                   **_contexto(donante, diferimientos_vigentes(donante)))
