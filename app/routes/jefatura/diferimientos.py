@@ -22,13 +22,14 @@ def lista():
             "donante": donante.nombre_completo if donante else "—",
             "ci": donante.documento if donante else "",
             "estado": citacion.estado,
+            "estadoLista": consejeria.estado_lista(citacion.estado),
         })
     return pintar(
         "jefatura/diferimientos.html",
         citas=filas,
         total=len(filas),
-        pendientes=sum(1 for c in filas if c["estado"] == "Pendiente"),
-        confirmadas=sum(1 for c in filas if c["estado"] == "Confirmada"),
+        # «Pendiente» de atención: las confirmadas por el donante.
+        pendientes=sum(1 for c in filas if c["estadoLista"] == "Pendiente"),
         realizadas=sum(1 for c in filas if c["estado"] == "Realizada"),
         ausentes=sum(1 for c in filas if c["estado"] == "Ausente"),
         canceladas=sum(1 for c in filas if c["estado"] == "Cancelada"),

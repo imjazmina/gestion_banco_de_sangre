@@ -14,8 +14,27 @@ class ErrorConsejeria(Exception):
 
 
 def citaciones():
-    filas = CitacionConsejeria.query.order_by(CitacionConsejeria.id_citacion.desc()).all()
+    """
+    Las citaciones que listan las pantallas de jefatura.
+
+    Igual que la agenda de Licenciado/a: la que el donante todavía no
+    confirmó («Pendiente») no se lista. Los estados de la base no cambian.
+    """
+    filas = (CitacionConsejeria.query
+             .filter(CitacionConsejeria.estado != CitacionConsejeria.PENDIENTE)
+             .order_by(CitacionConsejeria.id_citacion.desc())
+             .all())
     return filas
+
+
+def estado_lista(estado):
+    """
+    La citación confirmada por el donante se muestra como pendiente de
+    atención, como en la agenda de Licenciado/a. Solo es la etiqueta en
+    pantalla: en la base sigue «Confirmada».
+    """
+    return (CitacionConsejeria.PENDIENTE
+            if estado == CitacionConsejeria.CONFIRMADA else estado)
 
 
 def citacion_por_id(id_citacion):

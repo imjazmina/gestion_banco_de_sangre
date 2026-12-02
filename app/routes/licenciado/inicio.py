@@ -33,7 +33,7 @@ def _contexto(encontrado=None, vigentes=None, buscado=None, error=None):
         resumen=jornada.resumen_estados(citas, orden, COLORES),
         proxima=jornada.fila(activas[0]) if activas else None,
         siguientes=[jornada.fila(c) for c in activas[1:4]],
-        previa=vista_previa(),
+        previa=vista_previa(solo_temporales=True),
         encontrado=encontrado,
         buscado=buscado,
         error=error,

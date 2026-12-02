@@ -10,7 +10,9 @@ jefatura_informes_bp = Blueprint("jefatura_informes", __name__, url_prefix="/jef
 def _vista():
     desde, hasta, error = informes.leer_periodo(
         request.args.get("desde"), request.args.get("hasta"))
-    return informes.presentacion(desde, hasta, error, con_hemovigilancia=False)
+    # Jefatura: sin Diferimientos.
+    return informes.presentacion(desde, hasta, error, con_hemovigilancia=False,
+                                 con_diferimientos=False)
 
 
 def _tab(datos):
