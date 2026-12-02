@@ -82,12 +82,41 @@ def principales(filas):
     return salida
 
 
+def _orden_formulario(filas):
+    """
+    Las filas en el orden del formulario en papel (preguntas.py), no en el
+    de `id_pregunta`: los ids dependen de cómo se cargó la tabla.
+
+    - La que coincide por enunciado toma el número del formulario.
+    - La aclaración («¿Dónde y cuándo?», «¿Cuáles?») va justo después de
+      la pregunta del formulario que la define, para que `principales` la
+      asocie a esa y no a la que quedó antes por id.
+    - La que no coincide va al final, después de todas las que coinciden,
+      y entre ellas por id. No se asume equivalencia por parecido.
+    """
+    padre_de = {_norm(p.detalle): p.orden for p in catalogo.PREGUNTAS
+                if p.exige_detalle and p.detalle}
+    sin_par = len(catalogo.PREGUNTAS) + 1
+
+    def clave(fila):
+        datos = catalogo.datos_de(fila.enunciado)
+        if datos:
+            return (datos.orden, 0, fila.id_pregunta)
+        padre = padre_de.get(_norm(fila.enunciado))
+        if padre is not None:
+            return (padre, 1, fila.id_pregunta)
+        return (sin_par, 0, fila.id_pregunta)
+
+    return sorted(filas, key=clave)
+
+
 def _items():
-    """La parte A, leída de la tabla y en el orden en que fue cargada."""
-    filas = (Pregunta.query
-             .filter(Pregunta.parte == Pregunta.PARTE_DONANTE)
-             .order_by(Pregunta.id_pregunta)
-             .all())
+    """La parte A, leída de la tabla y en el orden del formulario."""
+    filas = _orden_formulario(
+        Pregunta.query
+        .filter(Pregunta.parte == Pregunta.PARTE_DONANTE)
+        .order_by(Pregunta.id_pregunta)
+        .all())
     seccion = catalogo.SECCIONES[0]
     items = []
     for orden, fila in enumerate(principales(filas), start=1):

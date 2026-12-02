@@ -11,7 +11,9 @@ licenciado_informes_bp = Blueprint(
 def _vista():
     desde, hasta, error = informes.leer_periodo(
         request.args.get("desde"), request.args.get("hasta"))
-    return informes.presentacion(desde, hasta, error, con_hemovigilancia=True)
+    # Licenciado/a: sin Serología y solo diferimientos temporales.
+    return informes.presentacion(desde, hasta, error, con_hemovigilancia=True,
+                                 con_serologia=False, solo_temporales=True)
 
 
 def _tab(datos):

@@ -14,7 +14,6 @@
   <div class="row mb-4">
     {{ badge(total ~ ' Total', 'info', 'sm') }}
     {{ badge(pendientes ~ ' Pendientes', 'warn', 'sm') }}
-    {{ badge(confirmadas ~ ' Confirmadas', 'info', 'sm') }}
     {{ badge(realizadas ~ ' Realizadas', 'ok', 'sm') }}
     {{ badge(ausentes ~ ' Ausentes', 'danger', 'sm') }}
     {{ badge(canceladas ~ ' Canceladas', 'gray', 'sm') }}
@@ -28,7 +27,7 @@
           <td>{{ c.hora }}</td>
           <td>{{ c.donante }}</td>
           <td class="mono">{{ c.ci }}</td>
-          <td>{{ badge_cita(c.estado) }}</td>
+          <td>{{ badge_cita(c.estadoLista) }}</td>
           <td>{{ btn('Abrir', 'teal', 'sm', url_for('jefatura_revision.ver', cita_id=c.id), 'eye') }}</td>
         </tr>
         {% else %}

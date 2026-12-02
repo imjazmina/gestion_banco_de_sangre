@@ -45,6 +45,7 @@ def ver(cita_id):
         secciones_a=secciones_a,
         atencion_a=atencion,
         parte_a_completa=parte_a.completo(cita),
+        espera_parte_a=jornada.espera_parte_a(cita),
         consentimiento=parte_a.consentimiento_aceptado(cita),
         preguntas=jornada.preguntas_parte_b(),
         respuestas=jornada.respuestas_de(cita),

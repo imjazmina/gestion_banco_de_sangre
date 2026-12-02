@@ -65,9 +65,15 @@
       <div class="card card-pad stack" style="flex:1;">
         <p class="muted" style="font-size:12px;margin:0;">Donante sin cita · búsqueda por cédula. Verifica diferimiento y cupo.</p>
         <form method="post" action="{{ url_for('licenciado_inicio.espontaneo') }}" class="search-row">
-          <input class="control" name="documento" placeholder="Cédula" value="{{ encontrado.documento_visible if encontrado else '' }}" required>
+          <input class="control" name="documento" placeholder="Cédula" value="{{ encontrado.documento_visible if encontrado else (buscado or '') }}" required>
           <button class="btn btn-primary" type="submit">{{ ico('search', 14) }} Buscar</button>
         </form>
+
+        {% if error and not encontrado %}
+        <div style="padding-top:12px;border-top:1px solid var(--line);">
+          {% call alerta('danger', 'Documento no encontrado') %}{{ error }}{% endcall %}
+        </div>
+        {% endif %}
 
         {% if encontrado %}
         <div style="padding-top:12px;border-top:1px solid var(--line);" class="stack">
@@ -88,7 +94,9 @@
             {% endif %}
           </div>
 
-          {% if origenes or vigentes_locales %}
+          {% if error %}
+            {% call alerta('danger', 'No se puede abrir la atención') %}{{ error }}{% endcall %}
+          {% elif origenes or vigentes_locales %}
             {% if origenes and not vigentes_locales %}
               {% call alerta('info', 'Diferimiento vigente de otra institución' if origenes|length == 1 else 'Diferimientos vigentes de otra institución') %}
                 No se abre una atención nueva mientras quede al menos uno activo.
@@ -108,7 +116,7 @@
             {% endif %}
           {% else %}
             {% call alerta('ok', 'Sin diferimiento vigente') %}
-              Al abrir la ficha se le asigna la primera franja de hoy con cupo.
+              Al habilitar el cuestionario se le asigna la primera franja de hoy con cupo.
             {% endcall %}
           {% endif %}
         </div>
@@ -119,6 +127,7 @@
 
   {% set colectas = previa.colectas %}
   {% set motivos = previa.motivos %}
+  {% set titulo_motivos = 'Diferimientos temporales' %}
   {% set stock = previa.stock %}
   {% set informes_endpoint = 'licenciado_informes.ver' %}
   {% include "comun/_informes_preview.html" %}

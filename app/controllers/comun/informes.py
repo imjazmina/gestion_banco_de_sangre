@@ -48,25 +48,30 @@ def _en_periodo(momento, desde, hasta):
     return desde <= dia <= hasta
 
 
-def vista_previa():
+def vista_previa(con_diferimientos=True, solo_temporales=False):
     """
     El resumen chico de la pantalla de inicio, con datos de la base.
 
     Los meses llegan hasta el actual: los que todavía no pasaron saldrían
     en cero y parecerían una caída de las donaciones.
+
+    Jefatura no ve diferimientos (`con_diferimientos=False`): la clave
+    `motivos` no se arma ni se manda. Licenciado/a ve solo temporales.
     """
     hoy = date.today()
     colectas = [{"mes": f["label"], "v": f["n"]}
                 for f in _colectas_del_año(hoy.year)[:hoy.month]]
-    motivos = [{"causa": f["label"], "n": f["n"]}
-               for f in _por_motivo(_registros_diferimiento(
-                   date(hoy.year, 1, 1), hoy))[:4]]
     stock = _stock_por_grupo()
-    return {
+    previa = {
         "colectas": colectas or [{"mes": "—", "v": 0}],
-        "motivos": motivos or [{"causa": "Sin registros", "n": 0}],
         "stock": stock or [{"grupo": "—", "n": 0}],
     }
+    if con_diferimientos:
+        motivos = [{"causa": f["label"], "n": f["n"]}
+                   for f in _por_motivo(_registros_diferimiento(
+                       date(hoy.year, 1, 1), hoy, solo_temporales))[:4]]
+        previa["motivos"] = motivos or [{"causa": "Sin registros", "n": 0}]
+    return previa
 
 
 def armar(desde=None, hasta=None):
@@ -279,22 +284,26 @@ def _por_grupo_donacion(filas):
     return salida
 
 
-def _registros_diferimiento(desde, hasta):
+def _registros_diferimiento(desde, hasta, solo_temporales=False):
     """
     Diferimientos aplicados en el período, con su causa del catálogo.
 
     Se filtra por `fecha_inicio`, que es cuándo se aplicó. La cita no
     sirve de ancla porque no guarda fecha, y además hay diferimientos
     cargados sin cita asociada (los que vienen de otra institución).
+
+    `solo_temporales` deja afuera las causas permanentes (Licenciado/a).
     """
-    return (db.session.query(RegistroDiferimiento, Diferimiento)
-            .join(DetalleDiferimiento,
-                  DetalleDiferimiento.id_registro == RegistroDiferimiento.id_registro)
-            .join(Diferimiento,
-                  Diferimiento.id_diferimiento == DetalleDiferimiento.id_diferimiento)
-            .filter(RegistroDiferimiento.fecha_inicio >= desde,
-                    RegistroDiferimiento.fecha_inicio <= hasta)
-            .all())
+    consulta = (db.session.query(RegistroDiferimiento, Diferimiento)
+                .join(DetalleDiferimiento,
+                      DetalleDiferimiento.id_registro == RegistroDiferimiento.id_registro)
+                .join(Diferimiento,
+                      Diferimiento.id_diferimiento == DetalleDiferimiento.id_diferimiento)
+                .filter(RegistroDiferimiento.fecha_inicio >= desde,
+                        RegistroDiferimiento.fecha_inicio <= hasta))
+    if solo_temporales:
+        consulta = consulta.filter(Diferimiento.tipo == Diferimiento.TEMPORAL)
+    return consulta.all()
 
 
 def _por_motivo(registros):
@@ -588,10 +597,18 @@ def _volumen_mensual(desde, hasta):
     return salida
 
 
-def presentacion(desde, hasta, error="", con_hemovigilancia=True):
-    """Arma el tablero del período pedido, consultando la base."""
+def presentacion(desde, hasta, error="", con_hemovigilancia=True,
+                 con_serologia=True, con_diferimientos=True,
+                 solo_temporales=False):
+    """
+    Arma el tablero del período pedido, consultando la base.
+
+    Las banderas dicen qué ve cada rol. Una pestaña que el rol no ve no
+    solo se oculta: su panel y sus datos se sacan del resultado, así que
+    tampoco sale por `?tab=` ni por la exportación CSV.
+    """
     filas = _donaciones(desde, hasta)
-    registros = _registros_diferimiento(desde, hasta)
+    registros = _registros_diferimiento(desde, hasta, solo_temporales)
     donaciones_n = len(filas)
     diferidas = _diferidas(registros)
 
@@ -624,11 +641,11 @@ def presentacion(desde, hasta, error="", con_hemovigilancia=True):
     registrados_n = _registrados(desde, hasta)
     volumen_serie = _volumen_mensual(desde, hasta)
     evaluadas = donaciones_n + diferidas
-    pestanas = [
-        ("donaciones", "Donaciones"),
-        ("diferimientos", "Diferimientos"),
-        ("serologia", "Serología / Inmunohematología"),
-    ]
+    pestanas = [("donaciones", "Donaciones")]
+    if con_diferimientos:
+        pestanas.append(("diferimientos", "Diferimientos"))
+    if con_serologia:
+        pestanas.append(("serologia", "Serología / Inmunohematología"))
     if con_hemovigilancia:
         pestanas.append(("hemovigilancia", "Hemovigilancia"))
     pestanas.append(("stock", "Stock / Transfusiones"))
@@ -667,7 +684,9 @@ def presentacion(desde, hasta, error="", con_hemovigilancia=True):
                 [["Situación", "Cantidad"],
                  ["Diferidas", str(diferidas)], ["Aptas", str(donaciones_n)]],
                 [["Motivo de diferimiento", "Cantidad"], *([f["label"], str(f["n"])] for f in motivos)],
-                [["Clasificación", "Cantidad"], *([f["label"], str(f["n"])] for f in clasificacion)],
+                # Con solo temporales, «Temporales vs. permanentes» no aplica.
+                *([] if solo_temporales else [
+                    [["Clasificación", "Cantidad"], *([f["label"], str(f["n"])] for f in clasificacion)]]),
             ),
         },
         "serologia": {
@@ -704,7 +723,7 @@ def presentacion(desde, hasta, error="", con_hemovigilancia=True):
             ),
         },
     }
-    return {
+    datos = {
         "desde": desde,
         "hasta": hasta,
         "hoy": date.today(),
@@ -746,7 +765,26 @@ def presentacion(desde, hasta, error="", con_hemovigilancia=True):
         "solicitudes": solicitudes,
         "solicitudes_grad": _conico(solicitudes),
         "solicitudes_centro": f"{_porcentaje(atendidas, solicitudes_total)}%",
+        "con_clasificacion": not solo_temporales,
     }
+    # Lo que el rol no ve no viaja: ni a la plantilla ni al CSV.
+    ocultos = {
+        "diferimientos": ("proporcion", "proporcion_grad", "proporcion_centro",
+                          "motivos", "clasificacion"),
+        "serologia": ("procesados", "reactivos", "no_reactivos", "pai",
+                      "serologia"),
+        "hemovigilancia": ("extracciones", "eventos", "momentos", "severidad",
+                           "severidad_grad", "tipos_evento"),
+    }
+    visibles = {i for i, _n in pestanas}
+    for pestana, claves in ocultos.items():
+        if pestana not in visibles:
+            paneles.pop(pestana, None)
+            for clave in claves:
+                datos.pop(clave, None)
+    if solo_temporales:
+        datos.pop("clasificacion", None)
+    return datos
 
 
 def csv_maqueta(datos, tab):

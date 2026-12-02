@@ -17,7 +17,13 @@
     {% endif %}
   </div>
 
-  {% if not parte_a_completa %}
+  {% if espera_parte_a %}
+  <div class="mb-4">
+    {% call alerta('warn', 'Esperando la parte A del donante') %}
+      El cuestionario quedó habilitado en el portal del donante, en «Mi cita». Cuando lo envíe, actualizá esta página para ver sus respuestas y continuar con la parte B.
+    {% endcall %}
+  </div>
+  {% elif not parte_a_completa %}
   <div class="mb-4">
     {% call alerta('info', 'Parte A sin completar') %}
       El donante todavía no envió el cuestionario desde el portal{% if secciones_a %} o lo envió parcialmente{% endif %}. Se puede continuar con la parte B.
@@ -98,8 +104,8 @@
   </div>
 
   <div class="sticky-bar">
-    <button type="button" class="btn btn-danger" data-abrir="modal-no-apto">{{ ico('alert', 14) }} No apto para donar</button>
-    <button type="submit" class="btn btn-teal" form="parte-b">Continuar a examen físico</button>
+    <button type="button" class="btn btn-danger" data-abrir="modal-no-apto" {% if espera_parte_a %}disabled{% endif %}>{{ ico('alert', 14) }} No apto para donar</button>
+    <button type="submit" class="btn btn-teal" form="parte-b" {% if espera_parte_a %}disabled{% endif %}>Continuar a examen físico</button>
   </div>
 
   {% call modal('modal-no-apto', 'Donante no apto para donar', danger=true) %}

@@ -20,21 +20,25 @@ COLORES = {
 @jefatura_inicio_bp.get("/")
 @requiere("jef", "personal_auth.ingresar")
 def inicio():
+    # Sin las «Pendiente» (no confirmadas por el donante). Las confirmadas
+    # se cuentan y muestran como «Pendiente» de atención, igual que la
+    # agenda de Licenciado/a. Los estados de la base no cambian.
     filas = consejeria.citaciones()
-    orden = ["Pendiente", "Confirmada", "Realizada", "Ausente", "Cancelada"]
+    orden = ["Pendiente", "Realizada", "Ausente", "Cancelada"]
     total = len(filas) or 1
     resumen = []
     for estado in orden:
-        n = sum(1 for c in filas if c.estado == estado)
+        n = sum(1 for c in filas if consejeria.estado_lista(c.estado) == estado)
         resumen.append({"estado": estado, "n": n, "pct": round(100 * n / total, 1),
                         "color": COLORES[estado]})
-    pendiente = next((c for c in filas if c.estado == "Pendiente"), None)
-    previa = vista_previa()
+    por_atender = [c for c in filas if c.estado == "Confirmada"]
+    # Jefatura no ve diferimientos: la vista previa no los trae.
+    previa = vista_previa(con_diferimientos=False)
     return pintar(
         "jefatura/inicio.html",
         resumen=resumen,
-        proxima=_fila(pendiente) if pendiente else None,
-        siguientes=[_fila(c) for c in filas if c.estado == "Pendiente"][1:4],
+        proxima=_fila(por_atender[0]) if por_atender else None,
+        siguientes=[_fila(c) for c in por_atender[1:4]],
         previa=previa,
     )
 
@@ -48,4 +52,5 @@ def _fila(citacion):
         "donante": donante.nombre_completo if donante else "—",
         "ci": donante.documento if donante else "",
         "estado": citacion.estado,
+        "estadoLista": consejeria.estado_lista(citacion.estado),
     }

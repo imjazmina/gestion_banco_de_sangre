@@ -167,15 +167,17 @@
 
         {% elif tab == 'diferimientos' %}
         <div class="inf-grid diferimientos">
-          {% call caja('Proporción de personas diferidas', 'span-3') %}
+          {% call caja('Proporción de personas diferidas', 'span-3' if datos.con_clasificacion else 'span-6') %}
             {{ dona(datos.proporcion_grad, datos.proporcion, datos.proporcion_centro) }}
           {% endcall %}
-          {% call caja('Diferimientos por motivo', 'span-6 lg-last') %}
+          {% call caja('Diferimientos temporales por motivo' if not datos.con_clasificacion else 'Diferimientos por motivo', 'span-6 lg-last') %}
             {{ barras(datos.motivos, '#D97706') }}
           {% endcall %}
+          {% if datos.con_clasificacion %}
           {% call caja('Temporales vs. permanentes', 'span-3') %}
             {{ columnas(datos.clasificacion, true) }}
           {% endcall %}
+          {% endif %}
         </div>
 
         {% elif tab == 'serologia' %}

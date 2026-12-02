@@ -5,7 +5,9 @@
       <h2 class="kicker" style="margin:0;">Informes</h2>
       <a class="link" href="{{ url_for(informes_endpoint) }}">Ver todos los informes {{ ico('chevron-right', 14) }}</a>
     </div>
-    <div class="preview-grid">
+    {# Jefatura no recibe `motivos`: sin esa clave no se muestra Diferimientos. #}
+    {% set con_motivos = motivos is defined %}
+    <div class="preview-grid{% if not con_motivos %} dos{% endif %}">
       <div class="preview-pane">
         <h3>Donaciones por mes</h3>
         {# `or 1`: sin eso, un año sin donaciones da un máximo de cero y la
@@ -27,8 +29,9 @@
           </div>
         </div>
       </div>
+      {% if con_motivos %}
       <div class="preview-pane">
-        <h3>Diferimientos</h3>
+        <h3>{{ titulo_motivos|default('Diferimientos') }}</h3>
         {% set max_m = motivos|map(attribute='n')|max or 1 %}
         <div class="mini-list">
           {% for r in motivos %}
@@ -42,6 +45,7 @@
           {% endfor %}
         </div>
       </div>
+      {% endif %}
       <div class="preview-pane">
         <h3>Sangre total en stock</h3>
         {% set max_s = stock|map(attribute='n')|max or 1 %}

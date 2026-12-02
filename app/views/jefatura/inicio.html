@@ -29,7 +29,7 @@
         <div style="min-width:0;flex:1;">
           <p class="truncate" style="margin:0;font-weight:600;">{{ proxima.donante }}</p>
           <p class="muted" style="margin:2px 0 0;font-size:12px;">CI {{ proxima.ci }}</p>
-          <div class="mt-3">{{ badge_cita(proxima.estado) }}</div>
+          <div class="mt-3">{{ badge_cita(proxima.estadoLista) }}</div>
         </div>
         {{ ico('chevron-right', 16) }}
       </a>
@@ -40,7 +40,6 @@
     </div>
   </section>
   {% set colectas = previa.colectas %}
-  {% set motivos = previa.motivos %}
   {% set stock = previa.stock %}
   {% set informes_endpoint = 'jefatura_informes.ver' %}
   {% include "comun/_informes_preview.html" %}
